@@ -68,7 +68,7 @@ public final class MacPosix implements Posix {
                 sigdelset(signals, SIGSTOP());
                 posix_spawnattr_setsigdefault(attr, signals);
                 posix_spawn_file_actions_addchdir_np(actions, a.allocateFrom(dir));
-                posix_spawn_file_actions_addopen(actions, 0, a.allocateFrom(slave), O_RDWR(), 0);
+                posix_spawn_file_actions_addopen(actions, 0, a.allocateFrom(slave), O_RDWR(), (short) 0);
                 posix_spawn_file_actions_adddup2(actions, 0, 1);
                 posix_spawn_file_actions_adddup2(actions, 0, 2);
                 posix_spawn_file_actions_addclose(actions, master);
