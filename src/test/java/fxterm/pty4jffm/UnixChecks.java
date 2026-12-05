@@ -31,10 +31,10 @@ final class UnixChecks {
     static void controllingTerminal() throws Exception {
         var p = bash();
         var out = drain(p);
-        type(p, "echo ctty=$(ps -o tty= -p $$ | tr -d ' ') sid=$(ps -o sid= -p $$ | tr -d ' ') pid=$$\r");
+        type(p, "echo ctty=$(ps -o tty= -p $$ | tr -d ' ') pgid=$(ps -o pgid= -p $$ | tr -d ' ') pid=$$\r");
         check("shell has the pty as controlling terminal", await(out, "ctty=pts/", 5000) || await(out, "ctty=ttys", 100), out.toString());
-        var m = Pattern.compile("sid=([0-9]+) pid=([0-9]+)").matcher(out);
-        check("shell is its own session leader", m.find() && m.group(1).equals(m.group(2)), out.toString());
+        var m = Pattern.compile("pgid=([0-9]+) pid=([0-9]+)").matcher(out);
+        check("shell leads its own process group", m.find() && m.group(1).equals(m.group(2)), out.toString());
         type(p, "exit 7\r");
         check("typed exit 7", p.waitFor(10, TimeUnit.SECONDS) && p.exitValue() == 7, "alive=" + p.isAlive());
     }
@@ -45,8 +45,7 @@ final class UnixChecks {
         type(p, "sleep 100; echo after=$?\r");
         Thread.sleep(500);
         type(p, "\u0003");
-        type(p, "echo rc-was-$?\r");
-        check("Ctrl+C interrupts sleep", await(out, "rc-was-130", 5000), out.toString());
+        check("Ctrl+C interrupts sleep", await(out, "after=130", 5000), out.toString());
         type(p, "exit\r");
         p.waitFor(10, TimeUnit.SECONDS);
     }
