@@ -1,0 +1,15 @@
+CreatePipe
+CreatePseudoConsole
+ResizePseudoConsole
+ClosePseudoConsole
+InitializeProcThreadAttributeList
+UpdateProcThreadAttribute
+DeleteProcThreadAttributeList
+CreateProcessW
+GetExitCodeProcess
+WaitForSingleObject
+CloseHandle
+ReadFile
+WriteFile
+TerminateProcess
+SetConsoleCtrlHandler

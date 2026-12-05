@@ -1,0 +1,36 @@
+name: ci
+on: [push, workflow_dispatch]
+jobs:
+  mac-bindings:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: jextract from the macOS SDK headers
+        run: |
+          F=openjdk-25-jextract+2-4_macos-aarch64_bin.tar.gz
+          curl -fsSLO https://download.java.net/java/early_access/jextract/25/2/$F
+          echo "$(curl -fsSL https://download.java.net/java/early_access/jextract/25/2/$F.sha256)  $F" | shasum -a 256 -c
+          tar xzf $F
+          JEXTRACT=$PWD/jextract-25/bin/jextract sh jextract/gen-unix.sh mac
+      - uses: actions/upload-artifact@v4
+        with: { name: mac-bindings, path: src/main/java/fxterm/pty4jffm/unix/mac }
+
+  check:
+    strategy:
+      fail-fast: false
+      matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
+    runs-on: ${{ matrix.os }}
+    env:
+      PTY4JFFM_BASH: C:\Program Files\Git\bin\bash.exe
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: graalvm/setup-graalvm@v1
+        with: { java-version: '25', distribution: graalvm }
+      - run: mvn -B -q test-compile
+      - name: self-test on the JVM
+        run: java --enable-native-access=ALL-UNNAMED -cp "target/classes${{ runner.os == 'Windows' && ';' || ':' }}target/test-classes" fxterm.pty4jffm.Check
+      - name: native image of the self-test
+        run: native-image --exact-reachability-metadata -cp "target/classes${{ runner.os == 'Windows' && ';' || ':' }}target/test-classes" -o check fxterm.pty4jffm.Check
+      - name: self-test as a native image
+        run: ./check
