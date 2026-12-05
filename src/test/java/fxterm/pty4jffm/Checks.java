@@ -117,17 +117,24 @@ final class Checks {
         check("no orphans after destroy", left.isEmpty(), left.stream().map(h -> h.pid() + " " + h.info().command().orElse("?")).toList().toString());
     }
 
-    /** 50 shells started and ended: our process's handle count must not keep growing. */
+    /** Shells started and ended, half of them never read (as a closed tab): after a warm-up round, two more rounds of
+     *  50 must not keep raising the handle count (one handle per shell would add 50 a round). */
     static void leaks() throws Exception {
+        fiftyShells();
         var before = handles();
+        fiftyShells();
+        fiftyShells();
+        var after = handles();
+        check("no handle leak over 100 shells, half never read", after - before < 30, "before=" + before + " after=" + after);
+    }
+
+    static void fiftyShells() throws Exception {
         for (var i = 0; i < 50; i++) {
             var p = start("cmd.exe", "/c", "echo x");
-            drain(p);
+            if (i % 2 == 0) drain(p);
             p.waitFor(10, TimeUnit.SECONDS);
         }
-        Thread.sleep(1500);
-        var after = handles();
-        check("no handle leak over 50 shells", after - before < 20, "before=" + before + " after=" + after);
+        Thread.sleep(4500);
     }
 
     static int handles() throws Exception {

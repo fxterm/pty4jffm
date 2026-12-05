@@ -2,16 +2,24 @@ package fxterm.pty4jffm.unix;
 
 import module java.base;
 
-/** Blocking streams over the pty master. The fd is closed by the reader when it reaches the end, under the same lock
- *  the writer takes, so a write can never land on a reused fd number. */
+/** Blocking streams over the pty master. The fd is closed by the reader when it reaches the end, or after the process
+ *  has ended by {@link #closeWhenIdle()} when nobody reads any more (a terminal widget stops reading when its tab
+ *  closes). Every close happens under the lock the writer takes and never while a read is inside the syscall, so no
+ *  read or write can land on a reused fd number. */
 final class FdStreams {
     final Posix posix;
     final int fd;
-    boolean closed;
+    boolean closed, reading, closeAfterRead;
 
     FdStreams(Posix posix, int fd) { this.posix = posix; this.fd = fd; }
 
     synchronized void closeFd() { if (!closed) { closed = true; posix.close(fd); } }
+
+    synchronized void closeWhenIdle() { if (reading) closeAfterRead = true; else closeFd(); }
+
+    synchronized boolean beginRead() { if (closed) return false; reading = true; return true; }
+
+    synchronized void endRead(boolean end) { reading = false; if (end || closeAfterRead) closeFd(); }
 
     InputStream in() {
         return new InputStream() {
@@ -26,8 +34,10 @@ final class FdStreams {
             @Override public synchronized int read(byte[] b, int off, int len) {
                 if (eof) return -1;
                 if (len == 0) return 0;
+                if (!beginRead()) { eof = true; return -1; }
                 var n = (int) posix.read(fd, buf, Math.min(len, buf.byteSize()));
-                if (n <= 0) { eof = true; closeFd(); return -1; }
+                endRead(n <= 0);
+                if (n <= 0) { eof = true; return -1; }
                 MemorySegment.copy(buf, ValueLayout.JAVA_BYTE, 0, b, off, n);
                 return n;
             }

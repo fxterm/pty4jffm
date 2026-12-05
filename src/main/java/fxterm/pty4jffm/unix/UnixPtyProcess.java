@@ -18,7 +18,14 @@ public final class UnixPtyProcess extends PtyProcess {
         fds = new FdStreams(posix, master);
         in = fds.in();
         out = fds.out();
-        Thread.ofPlatform().daemon().name("pty4jffm-wait-" + pid).start(() -> exit.complete(exitCode(posix.waitpid(pid))));
+        Thread.ofPlatform().daemon().name("pty4jffm-wait-" + pid).start(this::watch);
+    }
+
+    /** After the exit, a reader still draining gets three seconds to reach the end itself; then an abandoned fd is closed. */
+    void watch() {
+        exit.complete(exitCode(posix.waitpid(pid)));
+        try { Thread.sleep(3_000); } catch (InterruptedException ignored) {}
+        fds.closeWhenIdle();
     }
 
     public static UnixPtyProcess start(Posix posix, List<String> argv, Map<String, String> env, String dir, WinSize size) throws IOException {

@@ -9,7 +9,8 @@ import static java.lang.foreign.ValueLayout.*;
 /** A process on a ConPTY. Closing the pseudo console ends every program attached to it, and only then does the
  *  output pipe reach its end, so a watcher closes it as soon as the process exits. */
 public final class WinPtyProcess extends PtyProcess {
-    final MemorySegment hPC, hProcess, toConsole, fromConsole;
+    final MemorySegment hPC, hProcess;
+    final HandleStreams pipes;
     final long pid;
     final InputStream in;
     final OutputStream out;
@@ -18,9 +19,10 @@ public final class WinPtyProcess extends PtyProcess {
     boolean consoleClosed;
 
     WinPtyProcess(MemorySegment hPC, MemorySegment hProcess, long pid, MemorySegment toConsole, MemorySegment fromConsole, WinSize size) {
-        this.hPC = hPC; this.hProcess = hProcess; this.pid = pid; this.toConsole = toConsole; this.fromConsole = fromConsole; this.size = size;
-        in = HandleStreams.in(fromConsole);
-        out = HandleStreams.out(toConsole);
+        this.hPC = hPC; this.hProcess = hProcess; this.pid = pid; this.size = size;
+        pipes = new HandleStreams(fromConsole, toConsole);
+        in = pipes.in();
+        out = pipes.out();
         Thread.ofPlatform().daemon().name("pty4jffm-wait-" + pid).start(this::watch);
     }
 
@@ -36,13 +38,15 @@ public final class WinPtyProcess extends PtyProcess {
             closeConsole();
             synchronized (exit) { exit.complete(code.get(JAVA_INT, 0)); CloseHandle(hProcess); }
         }
+        try { Thread.sleep(3_000); } catch (InterruptedException ignored) {}
+        pipes.closeOutputWhenIdle();
     }
 
     synchronized void closeConsole() {
         if (consoleClosed) return;
         consoleClosed = true;
         ClosePseudoConsole(hPC);
-        CloseHandle(toConsole);
+        pipes.closeInput();
     }
 
     @Override public OutputStream getOutputStream() { return out; }

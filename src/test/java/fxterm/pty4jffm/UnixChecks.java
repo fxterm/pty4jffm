@@ -102,12 +102,12 @@ final class UnixChecks {
         var before = fds();
         for (var i = 0; i < 50; i++) {
             var p = start("sh", "-c", "echo x");
-            drain(p);
+            if (i % 2 == 0) drain(p);
             p.waitFor(10, TimeUnit.SECONDS);
         }
-        Thread.sleep(1000);
+        Thread.sleep(4500);
         var after = fds();
-        check("no fd leak over 50 shells", after - before < 5, "before=" + before + " after=" + after);
+        check("no fd leak over 50 shells, half never read", after - before < 5, "before=" + before + " after=" + after);
     }
 
     static long fds() throws IOException {
