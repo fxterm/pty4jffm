@@ -4,6 +4,7 @@ set -e
 OS=$1
 EXTRA=""
 [ "$OS" = linux ] && EXTRA="--include-struct sched_param --include-typedef __sigset_t"
+[ "$OS" = mac ] && EXTRA="--include-constant POSIX_SPAWN_CLOEXEC_DEFAULT --include-constant TIOCSCTTY"
 JX=${JEXTRACT:-jextract}
 cd "$(dirname "$0")"
 OUT=../src/main/java/fxterm/pty4jffm/unix/$OS/libc

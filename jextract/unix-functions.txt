@@ -22,3 +22,4 @@ posix_spawn_file_actions_addchdir_np
 sigemptyset
 sigfillset
 sigdelset
+posix_spawn_file_actions_addclose

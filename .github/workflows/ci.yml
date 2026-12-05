@@ -16,6 +16,7 @@ jobs:
         with: { name: mac-bindings, path: src/main/java/fxterm/pty4jffm/unix/mac }
 
   check:
+    needs: mac-bindings
     strategy:
       fail-fast: false
       matrix: { os: [ubuntu-latest, windows-latest, macos-latest] }
@@ -25,12 +26,14 @@ jobs:
     defaults: { run: { shell: bash } }
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: mac-bindings, path: src/main/java/fxterm/pty4jffm/unix/mac }
       - uses: graalvm/setup-graalvm@v1
         with: { java-version: '25', distribution: graalvm }
       - run: mvn -B -q test-compile
       - name: self-test on the JVM
         run: java --enable-native-access=ALL-UNNAMED -cp "target/classes${{ runner.os == 'Windows' && ';' || ':' }}target/test-classes" fxterm.pty4jffm.Check
       - name: native image of the self-test
-        run: native-image --exact-reachability-metadata -cp "target/classes${{ runner.os == 'Windows' && ';' || ':' }}target/test-classes" -o check fxterm.pty4jffm.Check
+        run: native-image${{ runner.os == 'Windows' && '.cmd' || '' }} --exact-reachability-metadata -cp "target/classes${{ runner.os == 'Windows' && ';' || ':' }}target/test-classes" -o check fxterm.pty4jffm.Check
       - name: self-test as a native image
         run: ./check

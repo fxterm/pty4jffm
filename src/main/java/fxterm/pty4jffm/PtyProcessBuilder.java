@@ -4,6 +4,7 @@ import module java.base;
 import fxterm.pty4jffm.win.WinPtyProcess;
 import fxterm.pty4jffm.unix.UnixPtyProcess;
 import fxterm.pty4jffm.unix.linux.LinuxPosix;
+import fxterm.pty4jffm.unix.mac.MacPosix;
 
 /** Same setters as pty4j's builder, so a switch is a change of imports. */
 public final class PtyProcessBuilder {
@@ -31,6 +32,7 @@ public final class PtyProcessBuilder {
         var os = System.getProperty("os.name");
         if (os.startsWith("Windows")) return WinPtyProcess.start(argv, environment, directory, size);
         if (os.equals("Linux")) return UnixPtyProcess.start(new LinuxPosix(), argv, environment, directory, size);
-        throw new IOException("pty4jffm: no pty for " + os + " yet");
+        if (os.startsWith("Mac")) return UnixPtyProcess.start(new MacPosix(), argv, environment, directory, size);
+        throw new IOException("pty4jffm: no pty for " + os);
     }
 }

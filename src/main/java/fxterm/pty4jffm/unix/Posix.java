@@ -15,7 +15,7 @@ public interface Posix {
     /** Blocks until the child ends, then answers its raw wait status (or -1). */
     int waitpid(int pid);
     /** Starts argv[0] (searched on PATH) in a new session, the slave as its controlling terminal and stdin/out/err. */
-    int spawn(List<String> argv, Map<String, String> env, String dir, String slave) throws IOException;
+    int spawn(List<String> argv, Map<String, String> env, String dir, String slave, int master) throws IOException;
     int sighup();
     int sigkill();
 }

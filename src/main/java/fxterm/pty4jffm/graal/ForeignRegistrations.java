@@ -3,6 +3,7 @@ package fxterm.pty4jffm.graal;
 import module java.base;
 import org.graalvm.nativeimage.hosted.*;
 import fxterm.pty4jffm.unix.linux.LinuxPosix;
+import fxterm.pty4jffm.unix.mac.MacPosix;
 
 /** Registers every downcall for native-image from jextract's own FunctionDescriptors, so no signature is written by
  *  hand. Runs in the image builder, for the OS the image is built for. */
@@ -13,6 +14,9 @@ public final class ForeignRegistrations implements Feature {
         else if (os.equals("Linux")) {
             registerAll(fxterm.pty4jffm.unix.linux.libc.Libc.class);
             RuntimeForeignAccess.registerForDowncall(LinuxPosix.winSizeDescriptor(), Linker.Option.firstVariadicArg(2));
+        } else if (os.startsWith("Mac")) {
+            registerAll(fxterm.pty4jffm.unix.mac.libc.Libc.class);
+            RuntimeForeignAccess.registerForDowncall(MacPosix.winSizeDescriptor(), Linker.Option.firstVariadicArg(2));
         }
     }
 

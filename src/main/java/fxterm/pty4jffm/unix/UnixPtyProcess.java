@@ -25,7 +25,7 @@ public final class UnixPtyProcess extends PtyProcess {
         var master = posix.openMaster();
         try {
             posix.setWinSize(master, size.columns(), size.rows());
-            var pid = posix.spawn(argv, env, dir, posix.slaveName(master));
+            var pid = posix.spawn(argv, env, dir, posix.slaveName(master), master);
             return new UnixPtyProcess(posix, pid, master, size);
         } catch (IOException | RuntimeException e) {
             posix.close(master);

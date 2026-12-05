@@ -50,7 +50,7 @@ public final class LinuxPosix implements Posix {
         }
     }
 
-    @Override public int spawn(List<String> argv, Map<String, String> env, String dir, String slave) throws IOException {
+    @Override public int spawn(List<String> argv, Map<String, String> env, String dir, String slave, int master) throws IOException {
         try (var a = Arena.ofConfined()) {
             var attr = posix_spawnattr_t.allocate(a);
             var actions = posix_spawn_file_actions_t.allocate(a);
