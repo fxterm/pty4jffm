@@ -45,7 +45,9 @@ final class UnixChecks {
         type(p, "sleep 100; echo after=$?\r");
         Thread.sleep(500);
         type(p, "\u0003");
-        check("Ctrl+C interrupts sleep", await(out, "after=130", 5000), out.toString());
+        Thread.sleep(500);
+        type(p, "echo rc-was-$?\r");
+        check("Ctrl+C interrupts sleep", await(out, "rc-was-", 5000) && (out.indexOf("after=130") >= 0 || out.indexOf("rc-was-130") >= 0), out.toString());
         type(p, "exit\r");
         p.waitFor(10, TimeUnit.SECONDS);
     }

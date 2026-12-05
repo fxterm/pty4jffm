@@ -113,6 +113,15 @@ public class Libc extends Libc$shared {
     public static int POSIX_SPAWN_SETSID() {
         return POSIX_SPAWN_SETSID;
     }
+    private static final int POSIX_SPAWN_CLOEXEC_DEFAULT = (int)16384L;
+    /**
+     * {@snippet lang=c :
+     * #define POSIX_SPAWN_CLOEXEC_DEFAULT 16384
+     * }
+     */
+    public static int POSIX_SPAWN_CLOEXEC_DEFAULT() {
+        return POSIX_SPAWN_CLOEXEC_DEFAULT;
+    }
     /**
      * {@snippet lang=c :
      * typedef __darwin_sigset_t sigset_t
@@ -678,6 +687,67 @@ public class Libc extends Libc$shared {
                 traceDowncall("posix_spawnp", x0, x1, x2, x3, __argv, __envp);
             }
             return (int)mh$.invokeExact(x0, x1, x2, x3, __argv, __envp);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class posix_spawn_file_actions_addclose {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            Libc.C_INT,
+            Libc.C_POINTER,
+            Libc.C_INT
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("posix_spawn_file_actions_addclose");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * int posix_spawn_file_actions_addclose(posix_spawn_file_actions_t *, int)
+     * }
+     */
+    public static FunctionDescriptor posix_spawn_file_actions_addclose$descriptor() {
+        return posix_spawn_file_actions_addclose.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * int posix_spawn_file_actions_addclose(posix_spawn_file_actions_t *, int)
+     * }
+     */
+    public static MethodHandle posix_spawn_file_actions_addclose$handle() {
+        return posix_spawn_file_actions_addclose.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * int posix_spawn_file_actions_addclose(posix_spawn_file_actions_t *, int)
+     * }
+     */
+    public static MemorySegment posix_spawn_file_actions_addclose$address() {
+        return posix_spawn_file_actions_addclose.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * int posix_spawn_file_actions_addclose(posix_spawn_file_actions_t *, int)
+     * }
+     */
+    public static int posix_spawn_file_actions_addclose(MemorySegment x0, int x1) {
+        var mh$ = posix_spawn_file_actions_addclose.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("posix_spawn_file_actions_addclose", x0, x1);
+            }
+            return (int)mh$.invokeExact(x0, x1);
         } catch (Error | RuntimeException ex) {
            throw ex;
         } catch (Throwable ex$) {
@@ -1617,6 +1687,15 @@ public class Libc extends Libc$shared {
      */
     public static long TIOCSWINSZ() {
         return TIOCSWINSZ;
+    }
+    private static final int TIOCSCTTY = (int)536900705L;
+    /**
+     * {@snippet lang=c :
+     * #define TIOCSCTTY 536900705
+     * }
+     */
+    public static int TIOCSCTTY() {
+        return TIOCSCTTY;
     }
 }
 
