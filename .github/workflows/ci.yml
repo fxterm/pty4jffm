@@ -42,6 +42,64 @@ jobs:
       - name: self-test as a native image
         run: ./check
 
+  linux-bindings:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: jextract from the glibc headers
+        run: |
+          F=openjdk-25-jextract+2-4_linux-x64_bin.tar.gz
+          curl -fsSLO https://download.java.net/java/early_access/jextract/25/2/$F
+          echo "$(curl -fsSL https://download.java.net/java/early_access/jextract/25/2/$F.sha256)  $F" | sha256sum -c
+          tar xzf $F
+          JEXTRACT=$PWD/jextract-25/bin/jextract sh jextract/gen-unix.sh linux
+      - uses: actions/upload-artifact@v4
+        with: { name: linux-bindings, path: src/main/java/fxterm/pty4jffm/unix/linux/libc }
+
+  linux-arm:
+    needs: [mac-bindings, linux-bindings]
+    runs-on: ubuntu-24.04-arm
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: mac-bindings, path: src/main/java/fxterm/pty4jffm/unix/mac }
+      - uses: actions/download-artifact@v4
+        with: { name: linux-bindings, path: /tmp/x64-libc }
+      - name: the glibc bindings regenerated on arm64 must be the ones generated on x64
+        run: |
+          F=openjdk-25-jextract+2-4_linux-aarch64_bin.tar.gz
+          curl -fsSLO https://download.java.net/java/early_access/jextract/25/2/$F
+          echo "$(curl -fsSL https://download.java.net/java/early_access/jextract/25/2/$F.sha256)  $F" | sha256sum -c
+          tar xzf $F
+          JEXTRACT=$PWD/jextract-25/bin/jextract sh jextract/gen-unix.sh linux
+          diff -r /tmp/x64-libc src/main/java/fxterm/pty4jffm/unix/linux/libc
+      - uses: graalvm/setup-graalvm@v1
+        with: { java-version: '25', distribution: graalvm }
+      - run: mvn -B -q test-compile
+      - name: self-test on the JVM
+        run: java --enable-native-access=ALL-UNNAMED -cp "target/classes:target/test-classes" fxterm.pty4jffm.Check
+      - name: native image of the self-test
+        run: native-image --exact-reachability-metadata -cp "target/classes:target/test-classes" -o check fxterm.pty4jffm.Check
+      - name: self-test as a native image
+        run: ./check
+
+  windows-arm:
+    needs: mac-bindings
+    runs-on: windows-11-arm
+    env:
+      PTY4JFFM_BASH: C:\Program Files\Git\bin\bash.exe
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: mac-bindings, path: src/main/java/fxterm/pty4jffm/unix/mac }
+      - uses: actions/setup-java@v4
+        with: { java-version: '25', distribution: temurin }
+      - run: mvn -B -q test-compile
+      - name: self-test on the JVM (Windows on ARM)
+        run: java --enable-native-access=ALL-UNNAMED -cp "target/classes;target/test-classes" fxterm.pty4jffm.Check
+
   check:
     needs: mac-bindings
     strategy:
