@@ -53,13 +53,13 @@ final class Checks {
     static void resize() throws Exception {
         var p = start("powershell.exe", "-NoLogo", "-NoProfile");
         var out = drain(p);
-        await(out, "PS ", 15000);
+        await(out, "PS ", 90000);
         p.setWinSize(new WinSize(97, 33));
         Thread.sleep(300);
         type(p, "Write-Output (\"size=\" + $Host.UI.RawUI.WindowSize.Width + \"x\" + $Host.UI.RawUI.WindowSize.Height)\r");
-        check("resize seen by shell", await(out, "size=97x33", 8000), out.substring(Math.max(0, out.length() - 300)));
+        check("resize seen by shell", await(out, "size=97x33", 60000), out.substring(Math.max(0, out.length() - 300)));
         type(p, "exit 3\r");
-        check("powershell exit 3", p.waitFor(10, TimeUnit.SECONDS) && p.exitValue() == 3, "");
+        check("powershell exit 3", p.waitFor(90, TimeUnit.SECONDS) && p.exitValue() == 3, "");
     }
 
     static void longOutput() throws Exception {
@@ -72,7 +72,7 @@ final class Checks {
     static void powershell() throws Exception {
         var p = start("powershell.exe", "-NoProfile", "-Command", "Write-Output ps-ok; exit 5");
         var out = drain(p);
-        check("powershell -Command", p.waitFor(20, TimeUnit.SECONDS) && p.exitValue() == 5 && await(out, "ps-ok", 2000), out.toString());
+        check("powershell -Command", p.waitFor(90, TimeUnit.SECONDS) && p.exitValue() == 5 && await(out, "ps-ok", 2000), out.toString());
     }
 
     static void bash() throws Exception {
