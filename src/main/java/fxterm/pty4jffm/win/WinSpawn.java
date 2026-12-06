@@ -61,10 +61,11 @@ final class WinSpawn {
             _STARTUPINFOEXW.lpAttributeList(si, list);
             var pi = _PROCESS_INFORMATION.allocate(a);
             var utf16 = StandardCharsets.UTF_16LE;
-            var ok = CreateProcessW(MemorySegment.NULL, a.allocateFrom(WinArgs.commandLine(argv), utf16), MemorySegment.NULL,
+            var state = WinError.newState(a);
+            var ok = WinError.createProcess(state, MemorySegment.NULL, a.allocateFrom(WinArgs.commandLine(argv), utf16), MemorySegment.NULL,
                     MemorySegment.NULL, 0, EXTENDED_STARTUPINFO_PRESENT() | CREATE_UNICODE_ENVIRONMENT(),
                     a.allocateFrom(WinArgs.environmentBlock(env), utf16), a.allocateFrom(dir, utf16), si, pi);
-            if (ok == 0) throw new IOException("CreateProcessW failed for " + argv);
+            if (ok == 0) throw new IOException("Cannot run program \"" + argv.getFirst() + "\" (in directory \"" + dir + "\"): " + WinError.text(WinError.lastError(state)));
             return pi;
         } finally {
             DeleteProcThreadAttributeList(list);

@@ -15,6 +15,33 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: mac-bindings, path: src/main/java/fxterm/pty4jffm/unix/mac }
 
+  mac-intel:
+    needs: mac-bindings
+    runs-on: macos-15-intel
+    defaults: { run: { shell: bash } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: mac-bindings, path: src/main/java/fxterm/pty4jffm/unix/mac }
+      - name: the macOS bindings regenerated on an Intel Mac must be the ones generated on Apple silicon
+        run: |
+          F=openjdk-25-jextract+2-4_macos-x64_bin.tar.gz
+          curl -fsSLO https://download.java.net/java/early_access/jextract/25/2/$F
+          echo "$(curl -fsSL https://download.java.net/java/early_access/jextract/25/2/$F.sha256)  $F" | shasum -a 256 -c
+          tar xzf $F
+          cp -r src/main/java/fxterm/pty4jffm/unix/mac/libc /tmp/arm-libc
+          JEXTRACT=$PWD/jextract-25/bin/jextract sh jextract/gen-unix.sh mac
+          diff -r /tmp/arm-libc src/main/java/fxterm/pty4jffm/unix/mac/libc
+      - uses: graalvm/setup-graalvm@v1
+        with: { java-version: '25', distribution: graalvm }
+      - run: mvn -B -q test-compile
+      - name: self-test on the JVM
+        run: java --enable-native-access=ALL-UNNAMED -cp "target/classes:target/test-classes" fxterm.pty4jffm.Check
+      - name: native image of the self-test
+        run: native-image --exact-reachability-metadata -cp "target/classes:target/test-classes" -o check fxterm.pty4jffm.Check
+      - name: self-test as a native image
+        run: ./check
+
   check:
     needs: mac-bindings
     strategy:

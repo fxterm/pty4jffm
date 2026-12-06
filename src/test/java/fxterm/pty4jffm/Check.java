@@ -37,9 +37,19 @@ public class Check {
         p.getOutputStream().flush();
     }
 
+    /** A program or directory that does not exist must fail with the program's name and the system's own reason. */
+    static void badProgram() throws Exception {
+        var reason = Pattern.compile("(?i)cannot find|no such file|not found|invalid");
+        var name = "no-such-program-" + System.nanoTime();
+        try { start(name); check("missing program is an error", false, "started"); }
+        catch (IOException e) { check("missing program: names it and says why", e.getMessage().contains(name) && reason.matcher(e.getMessage()).find(), e.getMessage()); }
+        try { new PtyProcessBuilder(new String[]{"cmd.exe".equals(name) ? name : System.getProperty("os.name").startsWith("Windows") ? "cmd.exe" : "sh"}).setDirectory("no-such-dir-" + System.nanoTime()).start(); check("missing directory is an error", false, "started"); }
+        catch (IOException e) { check("missing directory: says why", reason.matcher(e.getMessage()).find(), e.getMessage()); }
+    }
+
     public static void main(String[] args) throws Exception {
         var windows = System.getProperty("os.name").startsWith("Windows");
-        for (var c : !windows ? UnixChecks.all() : List.<Checks.Body>of(Checks::exitCode, Checks::unicode, Checks::interactiveExit, Checks::ctrlC,
+        for (var c : !windows ? UnixChecks.all() : List.<Checks.Body>of(Checks::exitCode, Check::badProgram, Checks::unicode, Checks::interactiveExit, Checks::ctrlC,
                 Checks::resize, Checks::longOutput, Checks::powershell, Checks::bash, Checks::clink, Checks::teardown, Checks::leaks))
             try { c.run(); } catch (Exception e) { check(c.toString(), false, e.toString()); }
         System.out.println(failed == 0 ? "ALL PASSED" : failed + " FAILED");

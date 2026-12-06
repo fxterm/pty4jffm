@@ -71,7 +71,7 @@ public final class LinuxPosix implements Posix {
                 posix_spawn_file_actions_adddup2(actions, 0, 2);
                 var pid = a.allocate(JAVA_INT);
                 var rc = posix_spawnp(pid, a.allocateFrom(argv.getFirst()), actions, attr, CStrings.array(a, argv), CStrings.array(a, CStrings.env(env)));
-                if (rc != 0) throw new IOException("posix_spawnp failed for " + argv + " (error " + rc + ")");
+                if (rc != 0) throw new IOException("Cannot run program \"" + argv.getFirst() + "\" (in directory \"" + dir + "\"): error " + rc + ": " + Libc.strerror(rc).reinterpret(256).getString(0));
                 return pid.get(JAVA_INT, 0);
             } finally {
                 posix_spawn_file_actions_destroy(actions);

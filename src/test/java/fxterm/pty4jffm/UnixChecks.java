@@ -7,7 +7,7 @@ final class UnixChecks {
     private UnixChecks() {}
 
     static List<Checks.Body> all() {
-        return List.of(UnixChecks::exitCode, UnixChecks::unicode, UnixChecks::controllingTerminal, UnixChecks::ctrlC,
+        return List.of(UnixChecks::exitCode, Check::badProgram, UnixChecks::unicode, UnixChecks::controllingTerminal, UnixChecks::ctrlC,
                 UnixChecks::jobControl, UnixChecks::resize, UnixChecks::longOutput, UnixChecks::teardown, UnixChecks::leaks);
     }
 

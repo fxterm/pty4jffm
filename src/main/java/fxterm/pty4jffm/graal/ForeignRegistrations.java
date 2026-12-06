@@ -10,8 +10,10 @@ import fxterm.pty4jffm.unix.mac.MacPosix;
 public final class ForeignRegistrations implements Feature {
     @Override public void duringSetup(DuringSetupAccess access) {
         var os = System.getProperty("os.name");
-        if (os.startsWith("Windows")) registerAll(fxterm.pty4jffm.win.kernel32.Kernel32.class);
-        else if (os.equals("Linux")) {
+        if (os.startsWith("Windows")) {
+            registerAll(fxterm.pty4jffm.win.kernel32.Kernel32.class);
+            RuntimeForeignAccess.registerForDowncall(fxterm.pty4jffm.win.kernel32.Kernel32.CreateProcessW$descriptor(), Linker.Option.captureCallState("GetLastError"));
+        } else if (os.equals("Linux")) {
             registerAll(fxterm.pty4jffm.unix.linux.libc.Libc.class);
             RuntimeForeignAccess.registerForDowncall(LinuxPosix.winSizeDescriptor(), Linker.Option.firstVariadicArg(2));
         } else if (os.startsWith("Mac")) {

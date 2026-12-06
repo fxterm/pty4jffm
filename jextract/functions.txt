@@ -13,3 +13,4 @@ ReadFile
 WriteFile
 TerminateProcess
 SetConsoleCtrlHandler
+FormatMessageW

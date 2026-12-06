@@ -42,6 +42,24 @@ public class Kernel32 extends Kernel32$shared {
     public static int EXTENDED_STARTUPINFO_PRESENT() {
         return EXTENDED_STARTUPINFO_PRESENT;
     }
+    private static final int FORMAT_MESSAGE_IGNORE_INSERTS = (int)512L;
+    /**
+     * {@snippet lang=c :
+     * #define FORMAT_MESSAGE_IGNORE_INSERTS 512
+     * }
+     */
+    public static int FORMAT_MESSAGE_IGNORE_INSERTS() {
+        return FORMAT_MESSAGE_IGNORE_INSERTS;
+    }
+    private static final int FORMAT_MESSAGE_FROM_SYSTEM = (int)4096L;
+    /**
+     * {@snippet lang=c :
+     * #define FORMAT_MESSAGE_FROM_SYSTEM 4096
+     * }
+     */
+    public static int FORMAT_MESSAGE_FROM_SYSTEM() {
+        return FORMAT_MESSAGE_FROM_SYSTEM;
+    }
     private static final int STARTF_USESTDHANDLES = (int)256L;
     /**
      * {@snippet lang=c :
@@ -736,6 +754,72 @@ public class Kernel32 extends Kernel32$shared {
                 traceDowncall("UpdateProcThreadAttribute", lpAttributeList, dwFlags, Attribute, lpValue, cbSize, lpPreviousValue, lpReturnSize);
             }
             return (int)mh$.invokeExact(lpAttributeList, dwFlags, Attribute, lpValue, cbSize, lpPreviousValue, lpReturnSize);
+        } catch (Error | RuntimeException ex) {
+           throw ex;
+        } catch (Throwable ex$) {
+           throw new AssertionError("should not reach here", ex$);
+        }
+    }
+
+    private static class FormatMessageW {
+        public static final FunctionDescriptor DESC = FunctionDescriptor.of(
+            Kernel32.C_LONG,
+            Kernel32.C_LONG,
+            Kernel32.C_POINTER,
+            Kernel32.C_LONG,
+            Kernel32.C_LONG,
+            Kernel32.C_POINTER,
+            Kernel32.C_LONG,
+            Kernel32.C_POINTER
+        );
+
+        public static final MemorySegment ADDR = SYMBOL_LOOKUP.findOrThrow("FormatMessageW");
+
+        public static final MethodHandle HANDLE = Linker.nativeLinker().downcallHandle(ADDR, DESC);
+    }
+
+    /**
+     * Function descriptor for:
+     * {@snippet lang=c :
+     * DWORD FormatMessageW(DWORD dwFlags, LPCVOID lpSource, DWORD dwMessageId, DWORD dwLanguageId, LPWSTR lpBuffer, DWORD nSize, va_list *Arguments)
+     * }
+     */
+    public static FunctionDescriptor FormatMessageW$descriptor() {
+        return FormatMessageW.DESC;
+    }
+
+    /**
+     * Downcall method handle for:
+     * {@snippet lang=c :
+     * DWORD FormatMessageW(DWORD dwFlags, LPCVOID lpSource, DWORD dwMessageId, DWORD dwLanguageId, LPWSTR lpBuffer, DWORD nSize, va_list *Arguments)
+     * }
+     */
+    public static MethodHandle FormatMessageW$handle() {
+        return FormatMessageW.HANDLE;
+    }
+
+    /**
+     * Address for:
+     * {@snippet lang=c :
+     * DWORD FormatMessageW(DWORD dwFlags, LPCVOID lpSource, DWORD dwMessageId, DWORD dwLanguageId, LPWSTR lpBuffer, DWORD nSize, va_list *Arguments)
+     * }
+     */
+    public static MemorySegment FormatMessageW$address() {
+        return FormatMessageW.ADDR;
+    }
+
+    /**
+     * {@snippet lang=c :
+     * DWORD FormatMessageW(DWORD dwFlags, LPCVOID lpSource, DWORD dwMessageId, DWORD dwLanguageId, LPWSTR lpBuffer, DWORD nSize, va_list *Arguments)
+     * }
+     */
+    public static int FormatMessageW(int dwFlags, MemorySegment lpSource, int dwMessageId, int dwLanguageId, MemorySegment lpBuffer, int nSize, MemorySegment Arguments) {
+        var mh$ = FormatMessageW.HANDLE;
+        try {
+            if (TRACE_DOWNCALLS) {
+                traceDowncall("FormatMessageW", dwFlags, lpSource, dwMessageId, dwLanguageId, lpBuffer, nSize, Arguments);
+            }
+            return (int)mh$.invokeExact(dwFlags, lpSource, dwMessageId, dwLanguageId, lpBuffer, nSize, Arguments);
         } catch (Error | RuntimeException ex) {
            throw ex;
         } catch (Throwable ex$) {
