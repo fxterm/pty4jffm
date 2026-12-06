@@ -1,6 +1,6 @@
 # pty4jffm
 
-A pseudo terminal for Java over the Foreign Function and Memory API (Java 25): ConPTY on Windows, a pty with `posix_spawn` on Linux, macOS in progress. No JNA, no native files of its own, nothing unpacked at run time, and ready for GraalVM native image.
+A pseudo terminal for Java over the Foreign Function and Memory API (Java 25): ConPTY on Windows, a pty with `posix_spawn` on Linux and macOS. No JNA, no native files of its own, nothing unpacked at run time, and ready for GraalVM native image.
 
 The API has the shape of pty4j's, so moving from pty4j is mostly a change of imports:
 
@@ -19,10 +19,22 @@ p.waitFor(); p.exitValue(); p.destroy();
 
 `PtyProcess` extends `java.lang.Process`.
 
+## Use
+
+```xml
+<dependency>
+    <groupId>io.github.fxterm</groupId>
+    <artifactId>fxterm-pty4jffm</artifactId>
+    <version>0.1.0</version>
+</dependency>
+```
+
+Java 25. Run with `--enable-native-access=ALL-UNNAMED` (the jar's manifest also says so) to avoid the JDK's native-access warning.
+
 ## How it works
 
 - Windows: `CreatePseudoConsole` on two pipes, `CreateProcessW` with `PROC_THREAD_ATTRIBUTE_PSEUDOCONSOLE`. Closing the pseudo console ends every program attached to it, so `destroy()` takes the whole tree. ConPTY exists since Windows 10 1809; there is no winpty fallback.
-- Linux: `posix_openpt`, then `posix_spawnp` with `POSIX_SPAWN_SETSID`, which opens the slave as fd 0 in the new session and so makes it the controlling terminal (job control and Ctrl+C work). `destroy()` hangs up the whole process group. Nothing is forked from Java.
+- Linux and macOS: `posix_openpt`, then `posix_spawnp` with `POSIX_SPAWN_SETSID`, which opens the slave as fd 0 in the new session and so makes it the controlling terminal (job control and Ctrl+C work). `destroy()` hangs up the whole process group. Nothing is forked from Java.
 
 ## Bindings
 
