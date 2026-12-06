@@ -95,7 +95,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: mac-bindings, path: src/main/java/fxterm/pty4jffm/unix/mac }
       - uses: actions/setup-java@v4
-        with: { java-version: '25', distribution: temurin }
+        with: { java-version: '25', distribution: microsoft }
       - run: mvn -B -q test-compile
       - name: self-test on the JVM (Windows on ARM)
         run: java --enable-native-access=ALL-UNNAMED -cp "target/classes;target/test-classes" fxterm.pty4jffm.Check

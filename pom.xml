@@ -4,11 +4,39 @@
     <groupId>io.github.fxterm</groupId>
     <artifactId>fxterm-pty4jffm</artifactId>
     <version>0.1.0-SNAPSHOT</version>
-    <description>A pseudo terminal over the Java FFM API (ConPTY on Windows), shaped like pty4j, with no JNA and no native files of its own.</description>
+    <packaging>jar</packaging>
+
+    <name>pty4jffm</name>
+    <description>A pseudo terminal over the Java FFM API (ConPTY on Windows, posix_spawn on Linux and macOS), shaped like pty4j, with no JNA and no native files of its own, and ready for GraalVM native image.</description>
+    <url>https://github.com/fxterm/pty4jffm</url>
+
+    <licenses>
+        <license>
+            <name>Apache License, Version 2.0</name>
+            <url>https://www.apache.org/licenses/LICENSE-2.0.txt</url>
+        </license>
+    </licenses>
+
+    <developers>
+        <developer>
+            <id>fxterm</id>
+            <name>Ivan Velikanov</name>
+            <email>ivan.velikanov.dev@gmail.com</email>
+            <url>https://github.com/fxterm</url>
+        </developer>
+    </developers>
+
+    <scm>
+        <connection>scm:git:git://github.com/fxterm/pty4jffm.git</connection>
+        <developerConnection>scm:git:ssh://github.com:fxterm/pty4jffm.git</developerConnection>
+        <url>https://github.com/fxterm/pty4jffm</url>
+    </scm>
+
     <properties>
         <maven.compiler.release>25</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
+
     <dependencies>
         <dependency>
             <groupId>org.graalvm.sdk</groupId>
@@ -17,6 +45,7 @@
             <scope>provided</scope>
         </dependency>
     </dependencies>
+
     <build>
         <plugins>
             <plugin>
@@ -29,4 +58,77 @@
             </plugin>
         </plugins>
     </build>
+
+    <!-- Publish to Maven Central with a Maven 3 mvn, never the Maven 4 on PATH (it uploads nothing and still prints BUILD SUCCESS):
+           mvn clean deploy -Dorg.name=fxterm
+         A -SNAPSHOT version goes to the snapshot repository (add -Dgpg.skip=true); a release version goes to Central proper. -->
+    <profiles>
+        <profile>
+            <id>release</id>
+            <activation>
+                <property><name>org.name</name></property>
+            </activation>
+            <build>
+                <plugins>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-source-plugin</artifactId>
+                        <version>3.3.1</version>
+                        <executions>
+                            <execution>
+                                <id>attach-sources</id>
+                                <goals><goal>jar-no-fork</goal></goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-javadoc-plugin</artifactId>
+                        <version>3.6.3</version>
+                        <configuration>
+                            <doclint>none</doclint>
+                            <additionalOptions>--no-fonts</additionalOptions>
+                        </configuration>
+                        <executions>
+                            <execution>
+                                <id>attach-javadocs</id>
+                                <goals><goal>jar</goal></goals>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-gpg-plugin</artifactId>
+                        <version>3.1.0</version>
+                        <executions>
+                            <execution>
+                                <id>sign-artifacts</id>
+                                <phase>verify</phase>
+                                <goals><goal>sign</goal></goals>
+                            </execution>
+                        </executions>
+                        <configuration>
+                            <keyname>${org.gpg.keyname}</keyname>
+                            <passphrase>${org.gpg.passphrase}</passphrase>
+                            <gpgArguments>
+                                <arg>--pinentry-mode</arg>
+                                <arg>loopback</arg>
+                            </gpgArguments>
+                        </configuration>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.sonatype.central</groupId>
+                        <artifactId>central-publishing-maven-plugin</artifactId>
+                        <version>0.9.0</version>
+                        <extensions>true</extensions>
+                        <configuration>
+                            <publishingServerId>${org.publishing.server.id}</publishingServerId>
+                            <autoPublish>true</autoPublish>
+                            <waitUntil>published</waitUntil>
+                        </configuration>
+                    </plugin>
+                </plugins>
+            </build>
+        </profile>
+    </profiles>
 </project>
