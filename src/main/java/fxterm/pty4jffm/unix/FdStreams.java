@@ -2,13 +2,13 @@ package fxterm.pty4jffm.unix;
 
 import module java.base;
 
-/** Blocking streams over the pty master. The fd is closed by the reader when it reaches the end, or after the process
- *  has ended by {@link #closeWhenIdle()} when nobody reads any more (a terminal widget stops reading when its tab
- *  closes). This object's lock guards the close only and is never held during a read or a write: a writer blocked in
- *  write(2) while the pty's input queue is full must not keep the reader from draining the output the child is
- *  waiting to write, or neither would ever move. Instead every call is counted in, and a close asked for while one is
- *  in progress refuses new calls and is left to the last call to end, so no read or write can land on a reused fd
- *  number. */
+/** Blocking streams over the pty master. The fd is closed once a close has been asked for, by the reader at its end
+ *  or after the process has ended by {@link #closeWhenIdle()} when nobody reads any more (a terminal widget stops
+ *  reading when its tab closes), and by whichever call ends last if one is in progress: new calls are refused
+ *  meanwhile, so no read or write can land on a reused fd number. This object's lock guards the close only and is
+ *  never held during a read or a write: a writer blocked in write(2) while the pty's input queue is full must not
+ *  keep the reader from draining the output the child is waiting to write, or neither would ever move. A write that
+ *  never returns (Linux does not always wake a writer when the child goes) keeps the fd open. */
 final class FdStreams {
     final Posix posix;
     final int fd;

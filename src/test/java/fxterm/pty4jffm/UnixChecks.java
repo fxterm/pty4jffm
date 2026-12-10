@@ -8,7 +8,7 @@ final class UnixChecks {
 
     static List<Checks.Body> all() {
         return List.of(UnixChecks::exitCode, Check::badProgram, UnixChecks::unicode, UnixChecks::controllingTerminal, UnixChecks::ctrlC,
-                UnixChecks::jobControl, UnixChecks::resize, UnixChecks::longOutput, UnixChecks::largePaste, UnixChecks::teardown, UnixChecks::leaks);
+                UnixChecks::jobControl, UnixChecks::resize, UnixChecks::longOutput, UnixChecks::largePaste, UnixChecks::endDuringWrite, UnixChecks::teardown, UnixChecks::leaks);
     }
 
     static PtyProcess bash() throws IOException { return start("bash", "--norc", "--noprofile", "-i"); }
@@ -92,9 +92,9 @@ final class UnixChecks {
         var line = "x".repeat(70) + "\n";
         var lines = 256 * 1024 / line.length();
         var paste = line.repeat(lines) + "paste-end\n";
-        var failure = new AtomicReference<IOException>();
+        var failure = new AtomicReference<Throwable>();
         var writer = Thread.ofPlatform().daemon().start(() -> {
-            try { type(p, paste); } catch (IOException e) { failure.set(e); }
+            try { type(p, paste); } catch (Throwable e) { failure.set(e); }
         });
         writer.join(30_000);
         check("large paste: the write returns", !writer.isAlive() && failure.get() == null,
@@ -104,6 +104,22 @@ final class UnixChecks {
                 "x read " + xs(out) + " of " + expected);
         p.destroyForcibly();
         p.waitFor(10, TimeUnit.SECONDS);
+    }
+
+    /** The child ends while a write is blocked in write(2): the reader must still reach the end. Linux may never wake
+     *  that writer, so only the reader is checked, and the writer is left to its daemon thread. */
+    static void endDuringWrite() throws Exception {
+        var p = start("sh", "-c", "sleep 1");
+        var ended = new CountDownLatch(1);
+        Thread.ofVirtual().start(() -> {
+            try { p.getInputStream().readAllBytes(); } catch (IOException ignored) {}
+            ended.countDown();
+        });
+        Thread.ofPlatform().daemon().start(() -> {
+            try { type(p, ("x".repeat(70) + "\n").repeat(15_000)); } catch (IOException ignored) {}
+        });
+        check("child ends during a write: exits", p.waitFor(10, TimeUnit.SECONDS), "still running");
+        check("child ends during a write: the reader reaches the end", ended.await(5, TimeUnit.SECONDS), "reader still blocked");
     }
 
     static long xs(StringBuffer sb) { return sb.chars().filter(c -> c == 'x').count(); }
